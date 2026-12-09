@@ -5,8 +5,8 @@ const $=id=>document.getElementById(id),make=(tag,text,cls)=>{const e=document.c
 const svg=(tag,attrs={},text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e;};
 const date=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
-let data={intentions:[],book:[],map:[5,5,5,5,5,5]};
-try{const parsed=JSON.parse(localStorage.getItem(V2)||'{}');if(Array.isArray(parsed.intentions))data.intentions=parsed.intentions;if(Array.isArray(parsed.book))data.book=parsed.book;if(Array.isArray(parsed.map)&&parsed.map.length===6)data.map=parsed.map.map(n=>Math.max(1,Math.min(10,Number(n)||5)));}catch{}
+let data={intentions:[],book:[],map:[5,5,5,5,5,5,5,5]};
+try{const parsed=JSON.parse(localStorage.getItem(V2)||'{}');if(Array.isArray(parsed.intentions))data.intentions=parsed.intentions;if(Array.isArray(parsed.book))data.book=parsed.book;if(Array.isArray(parsed.map)&&[6,8].includes(parsed.map.length)){data.map=parsed.map.map(n=>Math.max(1,Math.min(10,Number(n)||5)));while(data.map.length<8)data.map.push(5);}}catch{}
 function save(){try{localStorage.setItem(V2,JSON.stringify(data));renderTree();return true;}catch{return false;}}
 function status(id,ok,good){$(id).textContent=ok?good:'Не удалось сохранить в браузере. Уменьши размер изображения или освободи место.';}
 function download(name,content,type='text/plain'){const a=make('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);}
@@ -69,16 +69,16 @@ function recommend(){const q=$('mentorQuestion').value.toLowerCase().trim(),res=
  const link=make('a','Все духовные инструменты','btn subtle');link.href='#library';res.append(link);
 }
 $('mentorForm').onsubmit=e=>{e.preventDefault();recommend();};
-const spheres=['Здоровье и забота','Любовь и отношения','Духовность','Самореализация','Финансы','Радость жизни'];
-const short=['Забота','Любовь','Духовность','Реализация','Финансы','Радость'];
-const point=(i,v)=>[220+125*v*Math.cos(-Math.PI/2+i*Math.PI/3),190+125*v*Math.sin(-Math.PI/2+i*Math.PI/3)];
+const spheres=['Здоровье и забота о себе','Любовь и партнёрские отношения','Духовность','Самореализация и карьера','Финансы','Радость и отдых','Семья, друзья и окружение','Личностное развитие'];
+const short=['Здоровье','Любовь','Духовность','Реализация','Финансы','Радость','Окружение','Развитие'];
+const point=(i,v)=>[220+125*v*Math.cos(-Math.PI/2+i*Math.PI/4),190+125*v*Math.sin(-Math.PI/2+i*Math.PI/4)];
 function radar(){const r=$('radarSvg');r.replaceChildren();for(let level=1;level<=5;level++){r.append(svg('polygon',{points:spheres.map((_,i)=>point(i,level/5).join(',')).join(' '),fill:'none',stroke:'#b3c1b4','stroke-width':'1'}));}
- for(let i=0;i<6;i++){let [x,y]=point(i,1),[lx,ly]=point(i,1.25);r.append(svg('line',{x1:220,y1:190,x2:x,y2:y,stroke:'#a8b8aa'}),svg('text',{x:lx,y:ly,'text-anchor':'middle','font-size':'12',fill:'#365347'},short[i]));}
+ for(let i=0;i<spheres.length;i++){let [x,y]=point(i,1),[lx,ly]=point(i,1.25);r.append(svg('line',{x1:220,y1:190,x2:x,y2:y,stroke:'#a8b8aa'}),svg('text',{x:lx,y:ly,'text-anchor':'middle','font-size':'12',fill:'#365347'},short[i]));}
  r.append(svg('polygon',{points:data.map.map((v,i)=>point(i,v/10).join(',')).join(' '),fill:'#39866b55',stroke:'#2e6d54','stroke-width':'3'}));
- for(let i=0;i<6;i++){let [x,y]=point(i,data.map[i]/10);r.append(svg('circle',{cx:x,cy:y,r:5,fill:'#a77942',stroke:'#fff','stroke-width':1.5}));}
+ for(let i=0;i<spheres.length;i++){let [x,y]=point(i,data.map[i]/10);r.append(svg('circle',{cx:x,cy:y,r:5,fill:'#a77942',stroke:'#fff','stroke-width':1.5}));}
  $('mapSummary').textContent='Твоя самооценка: '+data.map.map((n,i)=>short[i]+' '+n).join(' · ');
 }
-for(let i=0;i<6;i++){const wrap=make('div',undefined,'map-control'),label=make('label',spheres[i]),out=make('output',String(data.map[i])+' / 10'),slider=make('input');slider.type='range';slider.id='sphere'+i;slider.min=1;slider.max=10;slider.value=data.map[i];label.htmlFor=slider.id;slider.oninput=()=>{data.map[i]=Number(slider.value);out.textContent=slider.value+' / 10';radar();save();};wrap.append(label,out,slider);$('mapControls').append(wrap);}
+for(let i=0;i<spheres.length;i++){const wrap=make('div',undefined,'map-control'),label=make('label',spheres[i]),out=make('output',String(data.map[i])+' / 10'),slider=make('input');slider.type='range';slider.id='sphere'+i;slider.min=1;slider.max=10;slider.value=data.map[i];label.htmlFor=slider.id;slider.oninput=()=>{data.map[i]=Number(slider.value);out.textContent=slider.value+' / 10';radar();save();};wrap.append(label,out,slider);$('mapControls').append(wrap);}
 radar();
 $('mapSave').onclick=()=>{data.book.push({id:uid(),date:date(),type:'Карта Жизни',title:'Карта Жизни · '+date(),text:spheres.map((s,i)=>s+': '+data.map[i]+'/10').join('\n')});status('mapStatus',save(),'Снимок добавлен в Книгу Жизни.');renderBook();};
 function fileData(f){return new Promise((resolve,reject)=>{const r=new FileReader;r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(f);});}
